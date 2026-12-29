@@ -113,3 +113,46 @@
 		}
 	}
 }
+
+/*
+ * Enlarging an artwork (see Gallery.svelte). These pseudo-elements live outside the normal page, so
+ * they can't be styled from a component.
+ */
+.vt-art {
+	view-transition-class: art;
+}
+
+.vt-text {
+	view-transition-class: text;
+}
+
+::view-transition-group(.art) {
+	animation-duration: 400ms;
+	animation-timing-function: ease-in-out;
+}
+
+/* Everything else, including the title, fades in place. */
+::view-transition-group(root) {
+	animation-duration: 400ms;
+}
+
+/* The description only exists in the enlarged view, so it has nothing to morph from. */
+::view-transition-new(.text):only-child {
+	animation: vt-rise 300ms 150ms ease-out both;
+}
+
+::view-transition-old(.text):only-child {
+	animation: vt-rise 120ms ease-in reverse both;
+}
+
+@keyframes vt-rise {
+	from {
+		opacity: 0;
+		translate: 0 1rem;
+	}
+}
+
+/* Don't scroll the page behind the enlarged view. */
+html:has(dialog[open]) {
+	overflow: hidden;
+}

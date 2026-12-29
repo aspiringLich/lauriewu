@@ -16,6 +16,11 @@
 		maxHeight?: string;
 		/** Rendered width hint for picking a resolution. `auto` measures it (lazy images only). */
 		sizes?: string;
+		loading?: 'lazy' | 'eager';
+		/** What clicking does, for screen readers. */
+		action: string;
+		onclick: () => void;
+		transitionName: string;
 	}
 
 	let {
@@ -24,7 +29,11 @@
 		padLeft = 0,
 		padRight = 0,
 		maxHeight = '85svh',
-		sizes = 'auto, 100vw'
+		sizes = 'auto, 100vw',
+		loading = 'lazy',
+		action,
+		onclick,
+		transitionName
 	}: Props = $props();
 
 	// Width ÷ height of the image plus its padding.
@@ -37,5 +46,13 @@
 	style:grid-template-columns="{padLeft}fr 1fr {padRight}fr"
 	style:width="min(100%, {maxHeight} * {aspectRatio})"
 >
-	<enhanced:img src={src} {alt} {sizes} loading="lazy" decoding="async" class="w-full" />
+	<button
+		type="button"
+		class="vt-art w-full cursor-[inherit]"
+		aria-label="{action}: {alt}"
+		{onclick}
+		style:view-transition-name={transitionName}
+	>
+		<enhanced:img {src} {alt} {sizes} {loading} decoding="async" class="w-full" />
+	</button>
 </div>
