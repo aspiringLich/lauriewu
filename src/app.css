@@ -126,9 +126,21 @@
 	view-transition-class: text;
 }
 
-::view-transition-group(.art) {
-	animation-duration: 400ms;
-	animation-timing-function: ease-in-out;
+/* Gallery.svelte moves the images itself, with a transform on the image pair. */
+::view-transition-group(.art),
+::view-transition-old(.art),
+::view-transition-new(.art) {
+	animation: none;
+}
+
+::view-transition-image-pair(.art) {
+	transform-origin: 0 0;
+}
+
+/* Only show the larger, sharper copy: crossfading two slightly different ones shimmers. */
+html:has(dialog[open])::view-transition-old(.art),
+html:not(:has(dialog[open]))::view-transition-new(.art) {
+	display: none;
 }
 
 /* Everything else, including the title, fades in place. */

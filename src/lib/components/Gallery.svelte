@@ -1,12 +1,18 @@
 <script lang="ts">
 	import { flushSync, tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import type { Artwork } from '#lib/artworks.ts';
 	import ArtworkImage from './ArtworkImage.svelte';
 	import ArtworkInfo from './ArtworkInfo.svelte';
 
 	let { artworks }: { artworks: Artwork[] } = $props();
 
+	/** Images already fill the screen on phones. Matches Tailwind's `sm`, used in ArtworkInfo. */
+	const canEnlarge = new MediaQuery('min-width: 40rem', true);
+
 	let dialog: HTMLDialogElement;
+	/** Scrolls the images on wide screens. On narrower ones, the whole dialog scrolls instead. */
+	let imagePane = $state<HTMLElement>();
 	/** The artwork in the dialog. Unset until the first click, so nothing large downloads early. */
 	let selected = $state<Artwork>();
 	let open = $state(false);
@@ -22,11 +28,55 @@
 		return active ? `${artwork.id}-${part}` : 'none';
 	}
 
+	/** Where each image taking part in the transition is right now, by `view-transition-name`. */
+	function imageRects() {
+		const rects = new Map<string, DOMRect>();
+		for (const element of document.querySelectorAll('.vt-art')) {
+			const name = getComputedStyle(element).viewTransitionName;
+			if (name !== 'none') rects.set(name, element.getBoundingClientRect());
+		}
+		return rects;
+	}
+
 	/** Runs `update`, animating between the page before and after it where that's supported. */
 	async function animate(update: () => void) {
 		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (reducedMotion || !document.startViewTransition) update();
-		else await document.startViewTransition(update).finished;
+		if (reducedMotion || !document.startViewTransition) return update();
+
+		const before = imageRects();
+		let after = before;
+		const transition = document.startViewTransition(() => {
+			update();
+			after = imageRects();
+		});
+
+		// By default the browser animates each image's width and height, which redoes layout every
+		// frame and looks jittery. Scaling with a transform instead is smooth.
+		transition.ready
+			.then(() => {
+				for (const [name, to] of after) {
+					const from = before.get(name);
+					if (!from) continue;
+					const x = from.left - to.left;
+					const y = from.top - to.top;
+					const scale = from.width / to.width;
+					document.documentElement.animate(
+						{
+							transform: [`translate(${x}px, ${y}px) scale(${scale})`, 'translate(0, 0) scale(1)']
+						},
+						{
+							pseudoElement:
+                            `::view-transition-image-pair(${name})`,
+                            duration: 400,
+							easing: 'cubic-bezier(0.85, 0, 0.15, 1)',
+							fill: 'both'
+						}
+					);
+				}
+			})
+			.catch(() => {}); // The browser skipped the animation, e.g. because the tab is hidden.
+
+		await transition.finished;
 	}
 
 	/** Waits for the dialog's images so we don't animate into blank boxes, but not forever. */
@@ -49,10 +99,11 @@
 				flushSync(() => (open = true));
 				dialog.showModal();
 				// Start at the image that was clicked.
+				const image = dialog.querySelectorAll('img')[imageIndex];
+				image.closest('button')?.focus({ preventScroll: true });
 				dialog.scrollTop = 0;
-				if (imageIndex > 0) {
-					dialog.querySelectorAll('img')[imageIndex].scrollIntoView({ block: 'center' });
-				}
+				if (imagePane) imagePane.scrollTop = 0;
+				if (imageIndex > 0) image.scrollIntoView({ block: 'center' });
 			});
 		} finally {
 			busy = false;
@@ -72,6 +123,21 @@
 			busy = false;
 		}
 	}
+
+	/** The text floats above the image pane on wide screens, so pass scrolling on to the images. */
+	function scrollImages(event: WheelEvent & { currentTarget: HTMLElement }) {
+		const info = event.currentTarget;
+		// On very short screens, the text might need to scroll itself.
+		if (info.scrollHeight > info.clientHeight) return;
+		imagePane?.scrollBy({ top: event.deltaY });
+	}
+
+	/** Clicking anywhere closes the dialog, except on the text or when selecting it. */
+	function closeOnClick(event: MouseEvent) {
+		if (event.target instanceof Element && event.target.closest('[data-artwork-info]')) return;
+		if (getSelection()?.toString()) return;
+		close();
+	}
 </script>
 
 <main id="artwork">
@@ -79,7 +145,7 @@
 		<article>
 			<div
 				class={[
-					busy ? 'cursor-progress' : 'cursor-zoom-in',
+					canEnlarge.current && (busy ? 'cursor-progress' : 'cursor-zoom-in'),
 					artwork.images.length > 1 && 'side-by-side'
 				]}
 			>
@@ -87,7 +153,7 @@
 					<ArtworkImage
 						{...image}
 						action="Enlarge"
-						onclick={() => enlarge(artwork, i)}
+						onclick={canEnlarge.current ? () => enlarge(artwork, i) : undefined}
 						transitionName={transitionName(artwork, `image-${i}`, false)}
 					/>
 				{/each}
@@ -97,10 +163,13 @@
 	{/each}
 </main>
 
+<!-- Keyboards and screen readers can close it with Esc or the image buttons. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
 	bind:this={dialog}
 	aria-label={selected?.title}
-	class="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto overscroll-contain bg-background text-inherit"
+	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out overflow-y-auto overscroll-contain bg-background text-inherit lg:overflow-hidden"
+	onclick={closeOnClick}
 	oncancel={(event) => {
 		// Close it ourselves, so that Esc animates too.
 		event.preventDefault();
@@ -109,51 +178,45 @@
 	onclose={() => (open = false)}
 >
 	{#if selected}
-		{@const artwork = selected}
-		<button
-			type="button"
-			aria-label="Close"
-			class="fixed top-3 right-3 z-10 cursor-pointer rounded-full bg-background/70 p-3 text-neutral-400 transition-colors hover:text-neutral-100"
-			onclick={close}
-		>
-			<svg
-				viewBox="0 0 24 24"
-				class="size-6"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="1.5"
-				stroke-linecap="round"
-				aria-hidden="true"
+		<!--
+			Images on the left and text on the right, or stacked on small screens. Side by side, both
+			share one grid cell: the images scroll across the full width, with the text floating on top.
+			The text has to be outside the scrolling element, or it moves when overscrolling bounces.
+		-->
+		<div class="grid min-h-full gap-8 px-6 py-[5svh] lg:h-full lg:grid-rows-[minmax(0,1fr)] lg:p-0">
+			<div
+				bind:this={imagePane}
+				class="lg:col-start-1 lg:row-start-1 lg:overflow-y-auto lg:overscroll-contain"
 			>
-				<path d="M6 6l12 12M18 6L6 18" />
-			</svg>
-		</button>
-
-		<!-- Images on the left and text on the right, or stacked on small screens. -->
-		<div
-			class="grid min-h-full gap-8 px-6 py-[5svh] lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12 lg:px-12"
-		>
-			<div class="flex cursor-zoom-out flex-col justify-center gap-6">
-				{#each artwork.images as image, i (artwork.id + i)}
-					<ArtworkImage
-						src={image.src}
-						alt={image.alt}
-						maxHeight="90svh"
-						sizes="min(100vw, 90svh * {image.src.img.w / image.src.img.h})"
-						loading="eager"
-						action="Close"
-						onclick={close}
-						transitionName={transitionName(artwork, `image-${i}`, true)}
-					/>
-				{/each}
+				<div class="flex min-h-full flex-col justify-center gap-6 lg:py-[5svh] lg:pr-120 lg:pl-12">
+					{#each selected.images as image, i (selected.id + i)}
+						<ArtworkImage
+							src={image.src}
+							alt={image.alt}
+							maxHeight="90svh"
+							sizes="min(100vw, 90svh * {image.src.img.w / image.src.img.h})"
+							loading="eager"
+							action="Close"
+							onclick={close}
+							transitionName={transitionName(selected, `image-${i}`, true)}
+						/>
+					{/each}
+				</div>
 			</div>
-			<!-- Stays in view while the images scroll. -->
-			<div class="self-start lg:sticky lg:top-[5svh] lg:grid lg:min-h-[90svh] lg:items-center">
-				<ArtworkInfo
-					{artwork}
-					detailed
-					descriptionTransitionName={transitionName(artwork, 'description', true)}
-				/>
+			<div
+				class="lg:pointer-events-none lg:col-start-1 lg:row-start-1 lg:mr-12 lg:w-96 lg:self-center lg:justify-self-end"
+			>
+				<div
+					class="cursor-auto lg:pointer-events-auto lg:max-h-[90svh] lg:overflow-y-auto"
+					data-artwork-info
+					onwheel={scrollImages}
+				>
+					<ArtworkInfo
+						artwork={selected}
+						detailed
+						descriptionTransitionName={transitionName(selected, 'description', true)}
+					/>
+				</div>
 			</div>
 		</div>
 	{/if}

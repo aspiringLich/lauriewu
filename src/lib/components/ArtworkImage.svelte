@@ -18,9 +18,10 @@
 		sizes?: string;
 		loading?: 'lazy' | 'eager';
 		/** What clicking does, for screen readers. */
-		action: string;
-		onclick: () => void;
-		transitionName: string;
+		action?: string;
+		/** Leave out for an image that can't be clicked. */
+		onclick?: () => void;
+		transitionName?: string;
 	}
 
 	let {
@@ -33,7 +34,7 @@
 		loading = 'lazy',
 		action,
 		onclick,
-		transitionName
+		transitionName = 'none'
 	}: Props = $props();
 
 	// Width ÷ height of the image plus its padding.
@@ -46,13 +47,21 @@
 	style:grid-template-columns="{padLeft}fr 1fr {padRight}fr"
 	style:width="min(100%, {maxHeight} * {aspectRatio})"
 >
-	<button
-		type="button"
-		class="vt-art w-full cursor-[inherit]"
-		aria-label="{action}: {alt}"
-		{onclick}
-		style:view-transition-name={transitionName}
-	>
-		<enhanced:img {src} {alt} {sizes} {loading} decoding="async" class="w-full" />
-	</button>
+	{#if onclick}
+		<button
+			type="button"
+			class="vt-art w-full cursor-[inherit]"
+			aria-label="{action}: {alt}"
+			{onclick}
+			style:view-transition-name={transitionName}
+		>
+			{@render image()}
+		</button>
+	{:else}
+		{@render image()}
+	{/if}
 </div>
+
+{#snippet image()}
+	<enhanced:img {src} {alt} {sizes} {loading} decoding="async" class="w-full" />
+{/snippet}

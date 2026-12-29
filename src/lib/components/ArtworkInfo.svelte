@@ -3,7 +3,10 @@
 
 	interface Props {
 		artwork: Artwork;
-		/** The enlarged view: adds the description, and left-aligns when it's beside the images. */
+		/**
+		 * The enlarged view: left-aligns when it's beside the images, and always has the description.
+		 * On the page, the description only shows on phones, where images can't be enlarged.
+		 */
 		detailed?: boolean;
 		/** `view-transition-name` for the description. The rest just fades with the page. */
 		descriptionTransitionName?: string;
@@ -27,9 +30,12 @@
 	<p class="m-0 font-slab text-sm text-neutral-500">
 		{artwork.size}
 	</p>
-	{#if detailed && artwork.description}
+	{#if artwork.description}
 		<p
-			class="vt-text mt-6 mb-0 max-w-prose text-left font-slab text-neutral-300"
+			class={[
+				'vt-text mt-6 mb-0 max-w-prose text-left font-slab text-neutral-300',
+				!detailed && 'sm:hidden'
+			]}
 			style:view-transition-name={descriptionTransitionName}
 		>
 			{artwork.description}
