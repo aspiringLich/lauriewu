@@ -143,14 +143,27 @@ html:not(:has(dialog[open]))::view-transition-new(.art) {
 	display: none;
 }
 
-/* Everything else, including the title, fades in place. */
-::view-transition-group(root) {
-	animation-duration: 400ms;
+/*
+ * Everything else, including the title, fades in place: the old view leaves right away, and the new
+ * one waits until the images (400ms, in Gallery.svelte) have nearly arrived.
+ */
+::view-transition-old(root) {
+	animation-duration: 200ms;
+}
+
+::view-transition-new(root) {
+	animation-duration: 250ms;
+	animation-delay: 300ms;
+}
+
+/* Fills the gap between those two fades. */
+::view-transition {
+	background-color: var(--color-background);
 }
 
 /* The description only exists in the enlarged view, so it has nothing to morph from. */
 ::view-transition-new(.text):only-child {
-	animation: vt-rise 300ms 150ms ease-out both;
+	animation: vt-rise 300ms 350ms ease-out both;
 }
 
 ::view-transition-old(.text):only-child {

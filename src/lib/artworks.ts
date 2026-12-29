@@ -37,8 +37,8 @@ export const artworks: Artwork[] = [
 		medium: 'Acrylic, yarn, screws, cardboard on canvas',
 		size: '36" x 24"',
 		year: 2024,
-		description:
-			'When I tried to take a reference photo of myself for a self-portrait, I accidentally stepped on a nail, which went through my shoe. Although it was painful, this mishap inspired me. Above the canvas, I installed nails that are entangled with yarn. Stepping on a nail represents one of the many challenges that I will experience in my life, and this self-portrait reminds me of the importance of bravery in the face of challenges.',
+		// description:
+		// 	'When I tried to take a reference photo of myself for a self-portrait, I accidentally stepped on a nail, which went through my shoe. Although it was painful, this mishap inspired me. Above the canvas, I installed nails that are entangled with yarn. Stepping on a nail represents one of the many challenges that I will experience in my life, and this self-portrait reminds me of the importance of bravery in the face of challenges.',
 		images: [
 			{
 				src: selfPortrait,
@@ -54,8 +54,8 @@ export const artworks: Artwork[] = [
 		medium: 'Tissue paper, pen, gouache, oil, tree bark, paper',
 		size: '23" x 18"',
 		year: 2024,
-		description:
-			'Because I had usually worked with thicker textures, for this piece, I explored layers with transparency by experimenting with paper, paper thinned down in oil, and tissue paper. Then, I enhanced the effect with lighting. The pen drawings on the back of the page connect with the drawings in the front under the light. For each piece, I chose color schemes of only one warm and one cold color to supplement the hue of the light that revealed the transparency.',
+		// description:
+		// 	'Because I had usually worked with thicker textures, for this piece, I explored layers with transparency by experimenting with paper, paper thinned down in oil, and tissue paper. Then, I enhanced the effect with lighting. The pen drawings on the back of the page connect with the drawings in the front under the light. For each piece, I chose color schemes of only one warm and one cold color to supplement the hue of the light that revealed the transparency.',
 		images: [
 			{ src: light1, alt: 'Backlit tissue paper piece in yellow and blue' },
 			{ src: light2, alt: 'Backlit tissue paper piece in red and blue' },
