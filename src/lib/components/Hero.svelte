@@ -41,24 +41,24 @@
 		/>
 	</h1>
 
-	<a
-		href="#artwork"
-		aria-label="Scroll down to the artwork"
-		class="absolute inset-x-0 bottom-6 mx-auto w-fit p-3 text-neutral-400 transition-colors hover:text-neutral-100"
-	>
-		<svg
-			viewBox="0 0 24 24"
-			class="arrow size-8"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-		>
-			<path d="M6 9l6 6 6-6" />
-		</svg>
-	</a>
+	<!-- <a -->
+	<!-- 	href="#artwork" -->
+	<!-- 	aria-label="Scroll down to the artwork" -->
+	<!-- 	class="absolute inset-x-0 bottom-6 mx-auto w-fit p-3 text-neutral-400 transition-colors hover:text-neutral-100" -->
+	<!-- > -->
+	<!-- 	<svg -->
+	<!-- 		viewBox="0 0 24 24" -->
+	<!-- 		class="arrow size-8" -->
+	<!-- 		fill="none" -->
+	<!-- 		stroke="currentColor" -->
+	<!-- 		stroke-width="1.5" -->
+	<!-- 		stroke-linecap="round" -->
+	<!-- 		stroke-linejoin="round" -->
+	<!-- 		aria-hidden="true" -->
+	<!-- 	> -->
+	<!-- 		<path d="M6 9l6 6 6-6" /> -->
+	<!-- 	</svg> -->
+	<!-- </a> -->
 </header>
 
 <style>
